@@ -22,7 +22,7 @@ from auth_server.storage.memory import MemoryStorage  # noqa: E402
 ISSUER = "http://testserver"
 RESOURCE = "https://odoo-mcp.test/mcp"
 OTHER_RESOURCE = "https://twilio-mcp.test/mcp"
-REDIRECT_URI = "https://claude.ai/api/mcp/auth_callback"
+REDIRECT_URI = "http://127.0.0.1:5486/oauth/callback"
 
 _KEY_PEM = generate_key_pem()
 
@@ -35,7 +35,7 @@ def make_settings(**overrides) -> Settings:
         protected_resources=resources,
         idp_mode="dev",
         storage_backend="memory",
-        allowed_redirect_hosts=("claude.ai", "localhost"),
+        allowed_redirect_hosts=("127.0.0.1", "localhost"),
         _resource_set=frozenset(resources),
     )
     defaults.update(overrides)
@@ -75,7 +75,7 @@ def pkce_pair(verifier: str = "a" * 64) -> tuple[str, str]:
 
 
 async def register_client(client: httpx.AsyncClient, **overrides) -> dict:
-    payload = {"client_name": "Claude (test)", "redirect_uris": [REDIRECT_URI]}
+    payload = {"client_name": "Antigravity Nave (test)", "redirect_uris": [REDIRECT_URI]}
     payload.update(overrides)
     response = await client.post("/register", json=payload)
     assert response.status_code == 201, response.text

@@ -5,7 +5,7 @@ secreto de firma se inyecta con `--set-secrets`.
 
 El `issuer` es la decisión más cara de revertir: queda grabado en los metadatos
 publicados y en el claim `iss` de cada token ya emitido. Cambiarlo invalida
-todas las conexiones existentes de Claude.
+todas las conexiones existentes.
 """
 
 from __future__ import annotations
@@ -16,14 +16,12 @@ from urllib.parse import urlsplit
 
 DEFAULT_SCOPES = ("odoo:read", "odoo:write", "offline_access")
 
-# Hosts a los que se permite registrar redirect URIs. El registro dinámico es
-# abierto por diseño (RFC 7591 sin autenticación inicial); esta lista evita que
-# el AS se convierta en un redirector para terceros cualesquiera.
+# Hosts a los que se permite registrar redirect URIs. Política 100% GCP-native
+# (solo Naves / Agentic Workstations locales vía loopback; cero conectores
+# externos legacy como claude.ai / claude.com).
 DEFAULT_ALLOWED_REDIRECT_HOSTS = (
-    "claude.ai",
-    "claude.com",
-    "localhost",
     "127.0.0.1",
+    "localhost",
 )
 
 
@@ -113,7 +111,7 @@ class Settings:
     registration_rate_limit: int = 20    # registros por hora y por IP
     require_resource_param: bool = True
 
-    _resource_set: frozenset[str] = field(default=frozenset(), repr=False)
+    _resource_set: frozenset[str] = field(default_factory=frozenset, repr=False)
 
     @property
     def authorization_endpoint(self) -> str:

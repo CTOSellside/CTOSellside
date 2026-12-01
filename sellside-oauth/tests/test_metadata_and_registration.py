@@ -34,7 +34,7 @@ async def test_registro_dinamico_devuelve_client_id(client):
     registration = await register_client(client)
     assert registration["client_id"].startswith("c_")
     assert registration["redirect_uris"] == [REDIRECT_URI]
-    # Cliente público: sin secreto que se pueda filtrar desde Claude.
+    # Cliente público: sin secreto que se pueda filtrar.
     assert "client_secret" not in registration
     assert registration["token_endpoint_auth_method"] == "none"
 
@@ -52,7 +52,9 @@ async def test_registro_confidencial_entrega_secreto_una_vez(client):
     [
         ["http://evil.example/callback"],                 # http fuera de loopback
         ["https://evil.example/callback"],                # host no permitido
-        ["https://claude.ai/callback#frag"],              # con fragmento
+        ["https://claude.ai/api/mcp/auth_callback"],      # legacy Claude bloqueado (solo GCP-native)
+        ["https://claude.com/api/mcp/auth_callback"],     # legacy Claude bloqueado (solo GCP-native)
+        ["http://127.0.0.1:5486/oauth/callback#frag"],    # con fragmento
         [],                                               # vacío
         ["no-es-una-uri"],                                # sin host
     ],
