@@ -79,3 +79,23 @@ async def test_localhost_se_acepta_para_desarrollo(client):
         client, redirect_uris=["http://localhost:8765/callback"]
     )
     assert registration["redirect_uris"] == ["http://localhost:8765/callback"]
+
+
+async def test_registro_con_refresh_token_agrega_offline_access(client):
+    registration = await register_client(
+        client,
+        redirect_uris=["http://127.0.0.1:5486/oauth/callback"],
+        grant_types=["authorization_code", "refresh_token"],
+        scope="odoo:read",
+    )
+    assert set(registration["scope"].split()) == {"odoo:read", "offline_access"}
+
+
+async def test_registro_sin_refresh_token_no_agrega_offline_access(client):
+    registration = await register_client(
+        client,
+        redirect_uris=["http://127.0.0.1:5486/oauth/callback"],
+        grant_types=["authorization_code"],
+        scope="odoo:read",
+    )
+    assert registration["scope"].split() == ["odoo:read"]

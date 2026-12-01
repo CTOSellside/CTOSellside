@@ -8,6 +8,7 @@ registro exacto intenta cerrar.
 
 from __future__ import annotations
 
+import logging
 from urllib.parse import urlencode
 
 from fastapi import APIRouter, Request
@@ -20,6 +21,8 @@ from ..models import AuthorizationCode, AuthorizationRequest, hash_secret, now, 
 from ..pkce import is_valid_challenge
 from ..sessions import COOKIE_NAME, SESSION_TTL
 from ..templates import consent_page, dev_login_page, error_page
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter()
 
@@ -127,10 +130,26 @@ async def authorize(request: Request) -> Response:
             state, issuer,
         )
     allowed_for_client = set((client.scope or " ".join(settings.scopes_supported)).split())
-    if not set(scopes) <= allowed_for_client:
+    # Compatibilidad retroactiva para clientes registrados antes del parche en /register:
+    # si el cliente tiene grant_type `refresh_token` y el AS soporta `offline_access`,
+    # permitir `offline_access` aunque no figure explícitamente en su registro histórico.
+    if "refresh_token" in client.grant_types and "offline_access" in settings.scopes_supported:
+        allowed_for_client.add("offline_access")
+    missing = set(scopes) - allowed_for_client
+    if missing:
+        logger.warning(
+            "invalid_scope en /authorize client_id=%s requested=%s allowed=%s missing=%s",
+            client_id,
+            sorted(scopes),
+            sorted(allowed_for_client),
+            sorted(missing),
+        )
         return _redirect_error(
-            redirect_uri, "invalid_scope",
-            "El cliente pide más scopes de los que registró", state, issuer,
+            redirect_uri,
+            "invalid_scope",
+            f"El cliente pide más scopes de los que registró: {sorted(missing)}",
+            state,
+            issuer,
         )
 
     auth_request = AuthorizationRequest(

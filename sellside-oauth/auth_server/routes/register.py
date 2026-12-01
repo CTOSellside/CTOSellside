@@ -84,10 +84,23 @@ async def register(request: Request) -> JSONResponse:
             f"token_endpoint_auth_method soportados: {sorted(SUPPORTED_AUTH_METHODS)}"
         )
 
-    requested_scope = payload.get("scope") or " ".join(settings.scopes_supported)
-    unknown = set(requested_scope.split()) - set(settings.scopes_supported)
+    requested_scopes = list(
+        dict.fromkeys((payload.get("scope") or " ".join(settings.scopes_supported)).split())
+    )
+    unknown = set(requested_scopes) - set(settings.scopes_supported)
     if unknown:
         raise _metadata_error(f"scopes desconocidos: {sorted(unknown)}")
+    # Clientes MCP CLI (p. ej. mcp-remote / MCP CLI Proxy) suelen registrar solo
+    # los scopes del Resource Server (sin `offline_access`) pero declarando
+    # `grant_types: ["authorization_code", "refresh_token"]`, y luego añaden
+    # `offline_access` en /authorize. Lo incluimos automáticamente si el AS lo soporta.
+    if (
+        "refresh_token" in grant_types
+        and "offline_access" in settings.scopes_supported
+        and "offline_access" not in requested_scopes
+    ):
+        requested_scopes.append("offline_access")
+    requested_scope = " ".join(requested_scopes)
 
     client_name = str(payload.get("client_name") or "")[:100]
 
